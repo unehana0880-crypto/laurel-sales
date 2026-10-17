@@ -74,9 +74,9 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--dark
 .no-data{text-align:center;padding:30px;color:var(--border);font-size:13px;}
 .route-bar-wrap{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;}
 .route-bar-title{font-size:11px;font-weight:700;color:var(--mid);letter-spacing:.06em;margin-bottom:12px;}
-.rbar-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}.rbar-name{font-size:12px;width:60px;flex-shrink:0;}
+.rbar-row{display:flex;align-items:center;gap:6px;margin-bottom:8px;}.rbar-name{font-size:12px;width:78px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .rbar-track{flex:1;background:#F0EBE5;border-radius:4px;height:10px;overflow:hidden;}.rbar-fill{height:100%;border-radius:4px;transition:width .4s;}
-.rbar-cnt{font-size:12px;font-weight:700;width:28px;text-align:right;}
+.rbar-cnt{font-size:12px;font-weight:700;width:24px;text-align:right;}
 .overview-section{margin-bottom:14px;}
 .overview-title{font-size:11px;font-weight:700;color:var(--mid);letter-spacing:.07em;text-transform:uppercase;margin-bottom:10px;padding:0 2px;}
 .trend-wrap{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;}
@@ -166,8 +166,12 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--dark
 </div>
 <div class="screen" id="scrStats">
   <div class="month-nav"><button onclick="changeMonth(-1)">‹</button><div class="month-label" id="statsMonthLabel"></div><button onclick="changeMonth(1)">›</button></div>
-  <div class="route-bar-wrap"><div class="route-bar-title">📊 경로별 방문자 수</div><div id="routeBars"></div></div>
+  <div class="card goalcard"><div class="card-title">🎯 하루 기준치 — 지금 어디쯤인가</div><div id="goalStats"></div></div>
+  <div class="route-bar-wrap"><div class="route-bar-title">📊 경로별 방문자 수 · 1명당 실수령액</div><div id="routeBars"></div></div>
   <div class="card"><div class="card-title">💰 직접 결제 현황</div><div id="payStats"></div></div>
+  <div class="card"><div class="card-title">🧾 추정 총매출</div><div id="grossStats"></div></div>
+  <div class="card"><div class="card-title">📉 전월 대비 — 채널별 하루 평균</div><div id="cmpStats"></div></div>
+  <div class="card"><div class="card-title">⚙️ 기준값 설정</div><div id="cfgBox"></div></div>
   <button class="btn-excel" id="btnExcel" onclick="exportExcel()">📥 이달 엑셀 다운로드</button>
 </div>
 <div class="screen" id="scrOverview">
@@ -190,6 +194,42 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--dark
     <button class="btn-manual-save" onclick="saveReviews()" style="margin-top:12px;">💾 리뷰 저장</button>
   </div>
 </div>
+<style>
+.goalcard{border:1.5px solid var(--gold);background:linear-gradient(180deg,#FEFCF5 0%,#fff 60%);}
+.grow{margin-bottom:13px}
+.grow:last-child{margin-bottom:0}
+.ghead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.glbl{font-size:12.5px;color:var(--mid)}
+.gval{font-size:14px;font-weight:700}
+.gtgt{font-size:11.5px;color:var(--mid);font-weight:400;margin-left:4px}
+.gtrack{height:9px;background:#EFEAE3;border-radius:5px;overflow:hidden;position:relative}
+.gfill{height:100%;border-radius:5px;transition:width .35s}
+.gpct{font-size:11px;font-weight:700;margin-left:6px}
+.g-ok{color:#2E7D4F} .g-mid{color:#B8860B} .g-bad{color:#B94040}
+.bg-ok{background:#2E7D4F} .bg-mid{background:#D4A017} .bg-bad{background:#B94040}
+.rval{font-size:10.5px;color:var(--mid);white-space:nowrap;margin-left:6px}
+.rval.warn{color:#B94040;font-weight:700}
+.srow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.srow:last-child{border-bottom:none}
+.slbl{font-size:13px;color:var(--mid)}
+.sval{font-size:17px;font-weight:700}
+.ssub{font-size:11px;color:var(--mid);margin-top:6px;line-height:1.6}
+.cmpt{width:100%;border-collapse:collapse;font-size:12px}
+.cmpt th{text-align:right;padding:6px 4px;color:var(--mid);font-weight:600;font-size:11px;border-bottom:1px solid var(--border)}
+.cmpt th:first-child{text-align:left}
+.cmpt td{text-align:right;padding:6px 4px;border-bottom:1px solid #F2EEE8}
+.cmpt td:first-child{text-align:left}
+.cmpt tr.sum td{border-top:2px solid var(--border);border-bottom:none;font-weight:700;padding-top:8px}
+.up{color:#2E7D4F;font-weight:700} .dn{color:#B94040;font-weight:700} .fl{color:var(--mid)}
+.big{font-size:12.5px}
+.cfgrow{display:flex;justify-content:space-between;align-items:center;padding:7px 0;gap:10px}
+.cfgrow label{font-size:12.5px;color:var(--mid);flex:1}
+.cfgrow input{width:112px;padding:7px 9px;border:1.5px solid var(--border);border-radius:7px;
+  font-family:inherit;font-size:13px;text-align:right}
+.cfgsec{font-size:11px;font-weight:700;color:var(--mid);letter-spacing:.04em;margin:12px 0 2px;
+  padding-top:10px;border-top:1px solid var(--border)}
+.cfgsec:first-child{border-top:none;padding-top:0;margin-top:0}
+</style>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import{getDatabase,ref,set,get,onValue}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
@@ -197,7 +237,36 @@ const firebaseConfig={apiKey:"AIzaSyA0nJAcOV64dq2QT2BVSsGxis99VTA2eEI",authDomai
 const app=initializeApp(firebaseConfig),db=getDatabase(app);
 window.viewYear=new Date().getFullYear();window.viewMonth=new Date().getMonth();window.allEntries={};window.allManual={};
 let viewYear=window.viewYear,viewMonth=window.viewMonth,allEntries={},allManual={};
+
+/* ═══════════════════════════════════════════════════════════
+   기준값 — 설정 탭에서 바꿀 수 있고 모든 기기에 같이 적용됩니다.
+   PLAT = 플랫폼 채널. 이 셋은 손님이 플랫폼에 결제하므로
+   「직접결제 총액」에 들어 있지 않습니다. 객단가를 낼 때 빼야 합니다.
+   ═══════════════════════════════════════════════════════════ */
+const PLAT_KEYS = ['klook','kkday','abnb'];
+const CFG_DEF = {
+  tVisit: 11,            // 하루 방문자 목표
+  tDirect: 8,            // 하루 직접 채널 목표
+  tPay: 880000,          // 하루 직접결제 목표
+  tMonth: 30000000,      // 월 목표 매출
+  feeAbnb: 15,           // 에어비앤비 수수료 %
+  feeKkday: 20,          // KKday 수수료 %
+  klookDisc: 30,         // Klook 할인 %
+  klookFee: 25           // Klook 수수료 %
+};
+let CFG = Object.assign({}, CFG_DEF);
+window.CFG = CFG;
 onValue(ref(db,'sales'),(snap)=>{allEntries=snap.val()||{};window.allEntries=allEntries;renderLog();renderStats();renderOverview();setSyncStatus('ok');});
+onValue(ref(db,'salesConfig'),(snap)=>{CFG=Object.assign({},CFG_DEF,snap.val()||{});window.CFG=CFG;renderStats();});
+window.saveCfg=async()=>{
+  const g=(id,d)=>{const v=parseFloat(document.getElementById(id).value);return isNaN(v)?d:v;};
+  const next={tVisit:g('c-tVisit',CFG_DEF.tVisit),tDirect:g('c-tDirect',CFG_DEF.tDirect),
+    tPay:g('c-tPay',CFG_DEF.tPay),tMonth:g('c-tMonth',CFG_DEF.tMonth),
+    feeAbnb:g('c-feeAbnb',CFG_DEF.feeAbnb),feeKkday:g('c-feeKkday',CFG_DEF.feeKkday),
+    klookDisc:g('c-klookDisc',CFG_DEF.klookDisc),klookFee:g('c-klookFee',CFG_DEF.klookFee)};
+  try{ await set(ref(db,'salesConfig'),next); showAlert('✅ 기준값을 저장했습니다','ok'); }
+  catch(e){ showAlert('❌ 저장 실패 — 인터넷을 확인해주세요','err'); }
+};
 onValue(ref(db,'manual'),(snap)=>{allManual=snap.val()||{};window.allManual=allManual;renderOverview();});
 onValue(ref(db,'.info/connected'),(snap)=>{if(!snap.val())setSyncStatus('err');});
 function setSyncStatus(s){const dot=document.getElementById('syncDot'),lbl=document.getElementById('syncLabel');if(s==='ok'){dot.className='sync-dot ok';lbl.textContent='실시간 동기화 중';}else{dot.className='sync-dot err';lbl.textContent='연결 오류';}}
@@ -248,7 +317,191 @@ function renderReviewDiffs(){const mk=monthKey(viewYear,viewMonth);const prevMk=
 function getWeekNum(dateStr){const d=parseInt(dateStr.split('-')[2]);if(d<=6)return 1;if(d<=13)return 2;if(d<=20)return 3;if(d<=27)return 4;return 5;}
 function weekLabel(wn,year,month){const starts=[1,7,14,21,28];const ends=[6,13,20,27,new Date(year,month+1,0).getDate()];return`${wn}주차 · ${month+1}/${starts[wn-1]} ~ ${month+1}/${ends[wn-1]}`;}
 function renderLog(){const mk=monthKey(viewYear,viewMonth);document.getElementById('logMonthLabel').textContent=`${viewYear}년 ${MO[viewMonth]}`;const entries=Object.entries(allEntries).filter(([k])=>k.startsWith(mk)).sort();let totalVisit=0,totalPay=0,days=0;entries.forEach(([,e])=>{totalVisit+=e.total||0;totalPay+=e.pay||0;days++;});const avg=days?(totalVisit/days).toFixed(1):0;document.getElementById('logStats').innerHTML=`<div class="stat-card"><div class="stat-num" style="color:var(--green)">${totalVisit}</div><div class="stat-lbl">총 방문</div></div><div class="stat-card"><div class="stat-num" style="color:var(--gold)">${avg}</div><div class="stat-lbl">일 평균</div></div><div class="stat-card"><div class="stat-num" style="color:var(--mid);font-size:16px">${(totalPay/10000).toFixed(0)}만원</div><div class="stat-lbl">직접결제</div></div>`;if(!entries.length){document.getElementById('logWeeks').innerHTML='<div class="no-data">📭 이 달 기록이 없어요</div>';return;}const weeks={};entries.forEach(([k,e])=>{const wn=getWeekNum(k);if(!weeks[wn])weeks[wn]=[];weeks[wn].push([k,e]);});const DAYS=['일','월','화','수','목','금','토'];let html='';Object.keys(weeks).sort().forEach(wn=>{html+=`<div class="week-section"><div class="week-hdr">《 ${weekLabel(+wn,viewYear,viewMonth)} 》</div>`;weeks[wn].forEach(([k,e])=>{const d=new Date(k);const dow=DAYS[d.getDay()];const tags=[e.klook?`<span class="dtag dtag-klook">클룩 ${e.klook}</span>`:'',e.kkday?`<span class="dtag dtag-kkday">KKday ${e.kkday}</span>`:'',e.abnb?`<span class="dtag dtag-abnb">에어비앤비 ${e.abnb}</span>`:'',e.insta?`<span class="dtag dtag-insta">인스타 ${e.insta}</span>`:'',e.wa?`<span class="dtag dtag-wa">WA ${e.wa}</span>`:'',e.walkin?`<span class="dtag dtag-walkin">워크인 ${e.walkin}</span>`:'',e.web?`<span class="dtag dtag-web">웹 ${e.web}</span>`:'',e.mail?`<span class="dtag dtag-mail">이메일 ${e.mail}</span>`:'',e.tel?`<span class="dtag dtag-tel">전화 ${e.tel}</span>`:''].filter(Boolean).join('');html+=`<div class="day-row"><div class="day-date">${d.getDate()}일(${dow})</div><div class="day-tags">${tags||'<span style="font-size:11px;color:var(--border)">-</span>'}</div><div class="day-total">${e.total||0}명</div>${e.pay?`<div class="day-pay">${e.pay.toLocaleString()}원</div>`:''}</div>`;});html+='</div>';});document.getElementById('logWeeks').innerHTML=html;}
-function renderStats(){const mk=monthKey(viewYear,viewMonth);document.getElementById('statsMonthLabel').textContent=`${viewYear}년 ${MO[viewMonth]}`;const filteredEntries=Object.entries(allEntries).filter(([k])=>k.startsWith(mk)).map(([,v])=>v);const routes={'🟠 Klook':{key:'klook',color:'#FF6600',cnt:0},'🔵 KKday':{key:'kkday',color:'#5B7FA6',cnt:0},'🏠 에어비앤비':{key:'abnb',color:'#E0245E',cnt:0},'🔴 인스타DM':{key:'insta',color:'#C2185B',cnt:0},'🟢 WhatsApp':{key:'wa',color:'#25D366',cnt:0},'🟤 워크인':{key:'walkin',color:'#4A7C59',cnt:0},'🌐 웹사이트':{key:'web',color:'#1565C0',cnt:0},'📧 이메일':{key:'mail',color:'#7B5EA7',cnt:0},'⚫ 전화/기타':{key:'tel',color:'#7A726A',cnt:0}};let totalPay=0,payCnt=0;filteredEntries.forEach(e=>{Object.values(routes).forEach(r=>r.cnt+=(e[r.key]||0));totalPay+=e.pay||0;if(e.pay)payCnt++;});const maxCnt=Math.max(...Object.values(routes).map(r=>r.cnt),1);let barHtml='';Object.entries(routes).forEach(([name,r])=>{const pct=Math.round(r.cnt/maxCnt*100);barHtml+=`<div class="rbar-row"><div class="rbar-name" style="font-size:11px">${name}</div><div class="rbar-track"><div class="rbar-fill" style="width:${pct}%;background:${r.color}"></div></div><div class="rbar-cnt">${r.cnt}</div></div>`;});document.getElementById('routeBars').innerHTML=barHtml||'<div class="no-data">데이터 없음</div>';const avgPay=payCnt?Math.round(totalPay/payCnt):0;document.getElementById('payStats').innerHTML=`<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)"><span style="font-size:13px;color:var(--mid)">직접결제 총액</span><span style="font-size:18px;font-weight:700;color:var(--green)">${totalPay.toLocaleString()}원</span></div><div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)"><span style="font-size:13px;color:var(--mid)">직접결제 건수</span><span style="font-size:18px;font-weight:700;color:var(--gold)">${payCnt}일</span></div><div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0"><span style="font-size:13px;color:var(--mid)">평균 객단가</span><span style="font-size:18px;font-weight:700;color:var(--mid)">${avgPay.toLocaleString()}원</span></div><div style="font-size:11px;color:var(--mid);margin-top:4px;padding:10px;background:var(--gold-bg);border-radius:8px">💡 클룩·KKday·에어비앤비 정산금은 각 플랫폼 대시보드에서 월별로 확인 후 별도 기록하세요</div></div>`;}
+const ROUTES=[
+  ['klook','🟠 Klook','#FF6600'],['kkday','🔵 KKday','#5B7FA6'],['abnb','🏠 에어비앤비','#E0245E'],
+  ['insta','🔴 인스타DM','#C2185B'],['wa','🟢 WhatsApp','#25D366'],['walkin','🟤 워크인','#4A7C59'],
+  ['web','🌐 웹사이트','#1565C0'],['mail','📧 이메일','#7B5EA7'],['tel','⚫ 전화/기타','#7A726A']
+];
+const ROUTE_KEYS=ROUTES.map(r=>r[0]);
+const won=n=>(n||0).toLocaleString('ko-KR')+'원';
+
+/* ═══════════════════════════════════════════════════════════
+   한 달 숫자를 한자리에서 계산합니다.
+   · 영업일수  = 기록이 있는 날의 수 (쉰 날은 안 셉니다)
+   · 직접 방문 = 전체 − 플랫폼(Klook·KKday·에어비앤비)
+   · 직접 객단가 = 직접결제 총액 ÷ 직접 방문
+     (직접결제 총액에 플랫폼 정산금이 안 들어 있으므로,
+      전체 인원으로 나누면 객단가가 실제보다 낮게 나옵니다)
+   ═══════════════════════════════════════════════════════════ */
+function monthCalc(y,m){
+  const mk=monthKey(y,m);
+  const rows=Object.entries(allEntries).filter(([k])=>k.startsWith(mk)).map(([,v])=>v);
+  const c={mk:mk,rows:rows,days:rows.length,total:0,pay:0,ch:{}};
+  ROUTE_KEYS.forEach(k=>c.ch[k]=0);
+  rows.forEach(e=>{
+    c.total+=e.total||0; c.pay+=e.pay||0;
+    ROUTE_KEYS.forEach(k=>c.ch[k]+=(e[k]||0));
+  });
+  c.plat   = PLAT_KEYS.reduce((a,k)=>a+c.ch[k],0);
+  c.direct = c.total - c.plat;
+  c.avgDirect = c.direct>0 ? Math.round(c.pay/c.direct) : 0;   /* ★ 진짜 객단가 */
+  c.payPerDay = c.days>0 ? Math.round(c.pay/c.days) : 0;        /* 일평균 매출 */
+  c.visitPerDay  = c.days>0 ? c.total/c.days : 0;
+  c.directPerDay = c.days>0 ? c.direct/c.days : 0;
+  /* 채널별 1명당 실수령액 — 직접 객단가를 기준으로 수수료를 뺍니다 */
+  const b=c.avgDirect;
+  c.perHead = {
+    klook: Math.round(b*(1-CFG.klookDisc/100)*(1-CFG.klookFee/100)),
+    kkday: Math.round(b*(1-CFG.feeKkday/100)),
+    abnb:  Math.round(b*(1-CFG.feeAbnb/100))
+  };
+  ROUTE_KEYS.forEach(k=>{ if(!(k in c.perHead)) c.perHead[k]=b; });
+  c.platEst = PLAT_KEYS.reduce((a,k)=>a+c.ch[k]*c.perHead[k],0);
+  const man = allManual[mk]||{};
+  c.platReal = (man.platPay!=null && man.platPay!=='') ? Number(man.platPay) : null;
+  c.platUsed = c.platReal!=null ? c.platReal : c.platEst;
+  c.isEst    = c.platReal==null;
+  c.gross    = c.pay + c.platUsed;
+  c.gross30  = c.days>0 ? Math.round(c.gross/c.days*30) : 0;
+  return c;
+}
+function pctColor(p){ return p>=100?'ok':(p>=80?'mid':'bad'); }
+function goalRow(label,valTxt,tgtTxt,pct){
+  const k=pctColor(pct);
+  return '<div class="grow"><div class="ghead">'+
+    '<span class="glbl">'+label+'</span>'+
+    '<span><span class="gval g-'+k+'">'+valTxt+'</span>'+
+    '<span class="gtgt">/ 목표 '+tgtTxt+'</span>'+
+    '<span class="gpct g-'+k+'">'+Math.round(pct)+'%</span></span></div>'+
+    '<div class="gtrack"><div class="gfill bg-'+k+'" style="width:'+Math.min(100,Math.max(0,pct))+'%"></div></div></div>';
+}
+
+function renderStats(){
+  document.getElementById('statsMonthLabel').textContent=`${viewYear}년 ${MO[viewMonth]}`;
+  const c=monthCalc(viewYear,viewMonth);
+  const pm=viewMonth===0?11:viewMonth-1, py=viewMonth===0?viewYear-1:viewYear;
+  const prev=monthCalc(py,pm);
+
+  /* ── 🎯 하루 기준치 ───────────────────────────────── */
+  if(!c.days){
+    document.getElementById('goalStats').innerHTML='<div class="no-data">이 달 기록이 없어요</div>';
+  }else{
+    document.getElementById('goalStats').innerHTML=
+      goalRow('일평균 방문자', c.visitPerDay.toFixed(1)+'명', CFG.tVisit+'명', c.visitPerDay/CFG.tVisit*100)+
+      goalRow('일평균 직접 채널', c.directPerDay.toFixed(1)+'명', CFG.tDirect+'명', c.directPerDay/CFG.tDirect*100)+
+      goalRow('일평균 직접결제', won(c.payPerDay), won(CFG.tPay), c.payPerDay/CFG.tPay*100)+
+      `<div class="ssub">${viewYear}년 ${MO[viewMonth]} · 영업 ${c.days}일 기준. 달이 끝나지 않았어도 지금까지의 하루 평균입니다.</div>`;
+  }
+
+  /* ── 📊 경로별 + 1명당 실수령액 ───────────────────── */
+  const maxCnt=Math.max(...ROUTE_KEYS.map(k=>c.ch[k]),1);
+  let barHtml='';
+  ROUTES.forEach(([k,name,color])=>{
+    const cnt=c.ch[k], pct=Math.round(cnt/maxCnt*100), ph=c.perHead[k]||0;
+    const ratio=c.avgDirect>0?ph/c.avgDirect:1;
+    const warn=(ratio<0.7 && cnt>0);
+    barHtml+=`<div class="rbar-row"><div class="rbar-name" style="font-size:11px">${name}</div>`+
+      `<div class="rbar-track"><div class="rbar-fill" style="width:${pct}%;background:${color}"></div></div>`+
+      `<div class="rbar-cnt">${cnt}</div>`+
+      `<div class="rval${warn?' warn':''}">${ph?ph.toLocaleString('ko-KR')+'원':'—'}${warn?' ⚠'+Math.round(ratio*100)+'%':''}</div></div>`;
+  });
+  document.getElementById('routeBars').innerHTML=barHtml+
+    `<div class="ssub">오른쪽은 <b>손님 1명당 실제로 우리에게 남는 금액</b>입니다. 직접 채널은 객단가 그대로, 플랫폼은 할인·수수료를 뺀 금액입니다.<br>
+     ⚠ 표시는 직접 채널의 70%에 못 미치는 곳입니다 — 같은 한 명이라도 남는 돈이 적습니다.</div>`;
+
+  /* ── 💰 직접 결제 현황 ────────────────────────────── */
+  const row=(l,v,color)=>`<div class="srow"><span class="slbl">${l}</span><span class="sval"${color?` style="color:${color}"`:''}>${v}</span></div>`;
+  document.getElementById('payStats').innerHTML=
+    row('직접결제 총액', won(c.pay), 'var(--green)')+
+    row('영업일수', c.days+'일', 'var(--mid)')+
+    row('일평균 매출', won(c.payPerDay), 'var(--gold)')+
+    row('직접 채널 방문자', c.direct+'명', 'var(--mid)')+
+    row('플랫폼 방문자', c.plat+'명', 'var(--mid)')+
+    row('직접 채널 객단가', won(c.avgDirect), 'var(--green)')+
+    `<div class="ssub" style="padding:10px;background:var(--gold-bg);border-radius:8px;margin-top:8px">
+      💡 <b>객단가는 직접 채널 인원으로만 나눕니다.</b> 직접결제 총액에는 클룩·KKday·에어비앤비 정산금이
+      빠져 있어서, 전체 인원(${c.total}명)으로 나누면 실제보다 낮게 나옵니다.<br>
+      ${won(c.pay)} ÷ ${c.direct}명 = <b>${won(c.avgDirect)}</b></div>`;
+
+  /* ── 🧾 추정 총매출 ───────────────────────────────── */
+  const man=allManual[c.mk]||{};
+  const estTag=c.isEst?'<span style="font-size:11px;color:var(--gold);font-weight:700"> (추정)</span>':'';
+  const gPct=CFG.tMonth>0?c.gross30/CFG.tMonth*100:0;
+  const gk=pctColor(gPct);
+  document.getElementById('grossStats').innerHTML=
+    row('직접결제 총액', won(c.pay)+'<span style="font-size:11px;color:var(--mid);font-weight:400"> 실측</span>','var(--green)')+
+    `<div class="srow"><span class="slbl">플랫폼 정산금</span>
+      <span><input type="number" id="platPay" placeholder="미입력" min="0"
+        style="width:150px;padding:7px 9px;border:1.5px solid var(--border);border-radius:7px;
+        font-family:inherit;font-size:14px;text-align:right" value="${man.platPay!=null?man.platPay:''}">
+      <button onclick="savePlatPay()" style="margin-left:6px;padding:7px 11px;border:none;border-radius:7px;
+        background:var(--dark);color:#fff;font-family:inherit;font-size:12px;cursor:pointer">저장</button></span></div>`+
+    row('플랫폼 '+(c.isEst?'추정액':'정산금'), won(c.platUsed)+estTag, 'var(--mid)')+
+    `<div style="border-top:2px solid var(--border);margin:6px 0"></div>`+
+    row('총매출'+(c.isEst?' (추정)':''), won(c.gross), 'var(--dark)')+
+    row('월 환산 (30일)', won(c.gross30), 'var(--mid)')+
+    `<div class="srow"><span class="slbl">월 목표 대비</span>
+      <span class="sval g-${gk}">${Math.round(gPct)}%</span></div>`+
+    `<div class="gtrack" style="margin-top:4px"><div class="gfill bg-${gk}" style="width:${Math.min(100,Math.max(0,gPct))}%"></div></div>`+
+    `<div class="ssub">${c.isEst
+      ? '플랫폼 정산금을 아직 안 넣으셨습니다. 지금은 <b>방문자 × 채널별 실수령액</b>으로 추정한 값입니다. 각 플랫폼 대시보드에서 실제 정산금을 확인해 위 칸에 넣으시면 추정 대신 실측으로 바뀝니다.'
+      : '✓ 실제 정산금이 들어가 있어 추정이 아닙니다.'}</div>`;
+
+  /* ── 📉 전월 대비 하루 평균 ───────────────────────── */
+  if(!c.days || !prev.days){
+    document.getElementById('cmpStats').innerHTML=
+      '<div class="no-data">'+(!prev.days?'전달 기록이 없어 비교할 수 없어요':'이 달 기록이 없어요')+'</div>';
+  }else{
+    const r2=v=>Math.round(v*100)/100;
+    const dlt=(a,b)=>{const d=r2(r2(b)-r2(a));const cls=d===0?'fl':(d>0?'up':'dn');
+      return `<td class="${cls}">${d>0?'+':''}${d.toFixed(2)}</td>`;};
+    let t=`<table class="cmpt"><tr><th>채널</th><th>${MO[pm]}/일</th><th>${MO[viewMonth]}/일</th><th>변화</th></tr>`;
+    const rowsArr=ROUTES.map(([k,name])=>{
+      const a=prev.ch[k]/prev.days, b=c.ch[k]/c.days;
+      return {k,name,a,b,d:r2(r2(b)-r2(a))};
+    }).filter(r=>r.a>0||r.b>0);
+    rowsArr.sort((x,y)=>Math.abs(y.d)-Math.abs(x.d));
+    const big=Math.max(...rowsArr.map(r=>Math.abs(r.d)),0);
+    rowsArr.forEach(r=>{
+      const isBig=big>0 && Math.abs(r.d)>=big*0.999;
+      t+=`<tr><td${isBig?' class="big"':''}>${r.name}${isBig?' ←':''}</td><td>${r.a.toFixed(2)}</td><td>${r.b.toFixed(2)}</td>${dlt(r.a,r.b)}</tr>`;
+    });
+    const pa=prev.total/prev.days, pb=c.total/c.days;
+    t+=`<tr class="sum"><td>합계</td><td>${pa.toFixed(2)}</td><td>${pb.toFixed(2)}</td>${dlt(pa,pb)}</tr></table>`;
+    t+=`<div class="ssub">영업일수가 달라(${MO[pm]} ${prev.days}일 / ${MO[viewMonth]} ${c.days}일) 총량끼리 비교하면 안 됩니다.
+         전부 <b>하루 평균</b>으로 맞춰서 비교한 표입니다. 변화가 가장 큰 채널에 ← 표시를 했습니다.</div>`;
+    document.getElementById('cmpStats').innerHTML=t;
+  }
+
+  /* ── ⚙️ 설정 ──────────────────────────────────────── */
+  const ci=(id,lbl,val,unit)=>`<div class="cfgrow"><label>${lbl}</label>
+    <input type="number" id="${id}" value="${val}" step="any"><span style="font-size:11.5px;color:var(--mid);width:26px">${unit}</span></div>`;
+  document.getElementById('cfgBox').innerHTML=
+    `<div class="cfgsec">하루·월 목표</div>`+
+    ci('c-tVisit','하루 방문자',CFG.tVisit,'명')+
+    ci('c-tDirect','하루 직접 채널',CFG.tDirect,'명')+
+    ci('c-tPay','하루 직접결제',CFG.tPay,'원')+
+    ci('c-tMonth','월 목표 매출',CFG.tMonth,'원')+
+    `<div class="cfgsec">플랫폼 차감률 — 정산률이 바뀌면 고치세요</div>`+
+    ci('c-feeAbnb','에어비앤비 수수료',CFG.feeAbnb,'%')+
+    ci('c-feeKkday','KKday 수수료',CFG.feeKkday,'%')+
+    ci('c-klookDisc','Klook 할인',CFG.klookDisc,'%')+
+    ci('c-klookFee','Klook 수수료',CFG.klookFee,'%')+
+    `<button class="btn-manual-save" onclick="saveCfg()" style="margin-top:12px">💾 기준값 저장</button>`+
+    `<div class="ssub">지금 기준 1명당 — 직접 ${won(c.avgDirect)} · 에어비앤비 ${won(c.perHead.abnb)} · KKday ${won(c.perHead.kkday)} · Klook ${won(c.perHead.klook)}</div>`;
+}
+
+window.savePlatPay=async()=>{
+  const mk=monthKey(viewYear,viewMonth);
+  const raw=document.getElementById('platPay').value.trim();
+  const existing=allManual[mk]||{};
+  const next=Object.assign({},existing);
+  if(raw==='') delete next.platPay; else next.platPay=parseInt(raw)||0;
+  try{ await set(ref(db,'manual/'+mk),next);
+       showAlert(raw===''?'✅ 정산금을 비웠습니다 — 다시 추정으로 돌아갑니다':'✅ 플랫폼 정산금을 저장했습니다','ok'); }
+  catch(e){ showAlert('❌ 저장 실패 — 인터넷을 확인해주세요','err'); }
+};
+
 async function seedWeek1(){const snap=await get(ref(db,'sales/2026-04-01'));if(snap.exists())return;const week1={"2026-04-01":{klook:2,kkday:0,abnb:0,insta:0,wa:0,walkin:0,tel:0,pay:0,memo:"",total:2},"2026-04-02":{klook:2,kkday:0,abnb:0,insta:0,wa:0,walkin:1,tel:0,pay:110000,memo:"워크인 현장결제",total:3},"2026-04-03":{klook:2,kkday:0,abnb:0,insta:0,wa:0,walkin:0,tel:1,pay:110000,memo:"전화예약",total:3},"2026-04-04":{klook:2,kkday:0,abnb:0,insta:0,wa:0,walkin:0,tel:0,pay:0,memo:"",total:2},"2026-04-05":{klook:2,kkday:0,abnb:0,insta:1,wa:0,walkin:0,tel:0,pay:110000,memo:"인스타 DM",total:3},"2026-04-06":{klook:2,kkday:0,abnb:0,insta:0,wa:0,walkin:1,tel:1,pay:220000,memo:"",total:4}};for(const[k,v]of Object.entries(week1))await set(ref(db,`sales/${k}`),{...v,savedAt:new Date().toISOString()});}
 seedWeek1();renderLog();renderStats();renderOverview();
 </script>
